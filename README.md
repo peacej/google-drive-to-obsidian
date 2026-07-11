@@ -16,9 +16,15 @@ rclone config
 
 ```bash
 ./gdrive_to_obsidian.py \
-  --remote "gdrive:Knowledge Base" \
-  --output "$HOME/Documents/Obsidian/My Vault/Google Drive Import"
+  --remote "gdrive:Knowledge Base/Projects/Active" \
+  --output "$HOME/Documents/Obsidian/My Vault/Google Drive Import/Projects/Active" \
+  --export-formats "md,xlsx,pptx,pdf" \
+  --exclude ".DS_Store" \
+  --exclude "Archive/**" \
+  --skip-shortcuts
 ```
+
+Write subfolders with `/`. In `--remote`, the path after the remote name and colon is the Google Drive folder (for example, `gdrive:Knowledge Base/Projects/Active`). In `--output`, use the full destination path inside the Obsidian vault. Quote both paths when they contain spaces. The optional flags above may be omitted to use their defaults; repeat `--exclude` for additional patterns.
 
 The output must be a dedicated generated folder, not the vault root. Do not manually edit it: each successful run replaces the managed folder.
 
