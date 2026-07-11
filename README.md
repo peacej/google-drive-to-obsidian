@@ -26,6 +26,8 @@ rclone config
 
 Write subfolders with `/`. In `--remote`, the path after the remote name and colon is the Google Drive folder (for example, `gdrive:Knowledge Base/Projects/Active`). In `--output`, use the full destination path inside the Obsidian vault. Quote both paths when they contain spaces. The optional flags above may be omitted to use their defaults; repeat `--exclude` for additional patterns.
 
+By default, the export is limited to native Google Docs and `.doc`, `.docx`, and `.txt` files. Native Google Docs are downloaded as Markdown. Pass `--no-documents-only` to export all supported file types instead.
+
 The output must be a dedicated generated folder, not the vault root. Do not manually edit it: each successful run replaces the managed folder.
 
 Use `./gdrive_to_obsidian.py --help` for exclusions, shortcut handling, and other options.

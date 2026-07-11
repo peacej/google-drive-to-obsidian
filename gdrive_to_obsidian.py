@@ -21,6 +21,8 @@ GOOGLE_MIMES = {
     "application/vnd.google-apps.spreadsheet": "spreadsheets",
     "application/vnd.google-apps.presentation": "presentation",
 }
+GOOGLE_DOC_MIME = "application/vnd.google-apps.document"
+DOCUMENT_EXTENSIONS = {".doc", ".docx", ".txt"}
 URL_RE = re.compile(r"https?://(?:docs|drive)\.google\.com/[^\s<>\]\)\"']+")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 
@@ -135,6 +137,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--remote", required=True, help='rclone source, e.g. "gdrive:Knowledge Base"')
     parser.add_argument("--output", required=True, type=Path, help="dedicated generated folder inside an Obsidian vault")
     parser.add_argument("--export-formats", default="md,xlsx,pptx,pdf")
+    parser.add_argument(
+        "--documents-only",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="export only native Google Docs and .doc, .docx, and .txt files (default: enabled)",
+    )
     parser.add_argument("--exclude", action="append", default=[], help="rclone exclusion pattern; repeatable")
     parser.add_argument("--skip-shortcuts", action="store_true")
     parser.add_argument("--no-frontmatter", action="store_true")
@@ -159,6 +167,13 @@ def main() -> None:
 
     raw = run_rclone(["lsjson", args.remote, "--recursive", "--hash", *common], capture=True)
     items = json.loads(raw)
+    if args.documents_only:
+        items = [
+            item for item in items
+            if item.get("IsDir")
+            or item.get("MimeType") == GOOGLE_DOC_MIME
+            or PurePosixPath(item.get("Path", "")).suffix.lower() in DOCUMENT_EXTENSIONS
+        ]
     paths = [item.get("Path") for item in items]
     if len(paths) != len(set(paths)):
         die("Drive contains duplicate exported paths that cannot safely share a local filesystem")
@@ -168,8 +183,13 @@ def main() -> None:
     stage = stage_parent / output.name
     stage.mkdir()
     try:
-        run_rclone(["copy", args.remote, str(stage), "--create-empty-src-dirs", *common])
         files = [item for item in items if not item.get("IsDir")]
+        copy_args = ["copy", args.remote, str(stage), "--create-empty-src-dirs", *common]
+        if args.documents_only:
+            files_from = stage_parent / "files-from.txt"
+            files_from.write_text("".join(f"{item['Path']}\n" for item in files), encoding="utf-8")
+            copy_args += ["--files-from-raw", str(files_from)]
+        run_rclone(copy_args)
         id_to_path: dict[str, Path] = {}
         for item in files:
             local = stage / PurePosixPath(item["Path"])
